@@ -3,6 +3,7 @@ package com.qespe.customer_service.core.customer.port.out;
 import com.qespe.customer_service.core.customer.domain.Customer;
 import com.qespe.customer_service.core.customer.domain.CustomerStatus;
 import com.qespe.customer_service.core.customer.domain.CustomerType;
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -25,4 +26,6 @@ public interface CustomerRepositoryPort {
     Integer findMaxGeneratedCustomerCodeSequence(UUID companyId);
 
     boolean existsByCompanyIdAndCustomerCode(UUID companyId, String customerCode);
+
+    void updateCreditConfig(UUID customerId, BigDecimal creditLimit, int paymentTermsDays, String creditStatus, UUID approvedBy);
 }

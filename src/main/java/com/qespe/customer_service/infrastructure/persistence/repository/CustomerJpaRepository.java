@@ -1,11 +1,14 @@
 package com.qespe.customer_service.infrastructure.persistence.repository;
 
 import com.qespe.customer_service.infrastructure.persistence.entity.CustomerEntity;
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -60,5 +63,28 @@ public interface CustomerJpaRepository extends JpaRepository<CustomerEntity, UUI
             @Param("companyId") UUID companyId,
             @Param("q") String q,
             @Param("limit") int limit
+    );
+
+    @Modifying
+    @Query(
+            value = """
+                    UPDATE customer SET
+                        credit_limit = :creditLimit,
+                        payment_terms_days = :paymentTermsDays,
+                        credit_status = :creditStatus,
+                        credit_approved_by = :approvedBy,
+                        credit_approved_at = :approvedAt,
+                        updated_at = :approvedAt
+                    WHERE id = :customerId
+                    """,
+            nativeQuery = true
+    )
+    void updateCreditConfig(
+            @Param("customerId") UUID customerId,
+            @Param("creditLimit") BigDecimal creditLimit,
+            @Param("paymentTermsDays") int paymentTermsDays,
+            @Param("creditStatus") String creditStatus,
+            @Param("approvedBy") UUID approvedBy,
+            @Param("approvedAt") LocalDateTime approvedAt
     );
 }

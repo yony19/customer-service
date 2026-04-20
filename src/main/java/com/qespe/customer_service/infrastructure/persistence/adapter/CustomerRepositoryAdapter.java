@@ -8,6 +8,8 @@ import com.qespe.customer_service.infrastructure.mapper.CustomerPersistenceMappe
 import com.qespe.customer_service.infrastructure.persistence.entity.CustomerEntity;
 import com.qespe.customer_service.infrastructure.persistence.repository.CustomerJpaRepository;
 import com.qespe.customer_service.infrastructure.persistence.repository.CustomerQuickSearchView;
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -103,6 +105,12 @@ public class CustomerRepositoryAdapter implements CustomerRepositoryPort {
                         null,
                         null,
                         null,
+                        0,
+                        null,
+                        null,
+                        null,
+                        null,
+                        null,
                         null,
                         null,
                         null
@@ -123,6 +131,11 @@ public class CustomerRepositoryAdapter implements CustomerRepositoryPort {
     @Override
     public boolean existsByCompanyIdAndCustomerCode(UUID companyId, String customerCode) {
         return jpaRepository.existsByCompanyIdAndCustomerCodeAndDeletedAtIsNull(companyId, customerCode);
+    }
+
+    @Override
+    public void updateCreditConfig(UUID customerId, BigDecimal creditLimit, int paymentTermsDays, String creditStatus, UUID approvedBy) {
+        jpaRepository.updateCreditConfig(customerId, creditLimit, paymentTermsDays, creditStatus, approvedBy, LocalDateTime.now());
     }
 
     private Specification<CustomerEntity> baseSpec(

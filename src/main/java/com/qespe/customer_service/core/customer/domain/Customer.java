@@ -1,5 +1,6 @@
 package com.qespe.customer_service.core.customer.domain;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.UUID;
 
@@ -27,6 +28,12 @@ public record Customer(
         boolean isGeneric,
         boolean isTaxpayer,
         String notes,
+        BigDecimal creditLimit,
+        BigDecimal creditBalance,
+        String creditStatus,
+        int paymentTermsDays,
+        UUID creditApprovedBy,
+        LocalDateTime creditApprovedAt,
         LocalDateTime createdAt,
         LocalDateTime updatedAt,
         LocalDateTime deletedAt,

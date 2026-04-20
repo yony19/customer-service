@@ -8,6 +8,7 @@ import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.UUID;
 
@@ -85,6 +86,24 @@ public class CustomerEntity {
 
     @Column(name = "notes")
     private String notes;
+
+    @Column(name = "credit_limit", precision = 15, scale = 2)
+    private BigDecimal creditLimit;
+
+    @Column(name = "credit_balance", precision = 15, scale = 2)
+    private BigDecimal creditBalance;
+
+    @Column(name = "credit_status", length = 20)
+    private String creditStatus;
+
+    @Column(name = "payment_terms_days")
+    private int paymentTermsDays;
+
+    @Column(name = "credit_approved_by")
+    private UUID creditApprovedBy;
+
+    @Column(name = "credit_approved_at")
+    private LocalDateTime creditApprovedAt;
 
     @Column(name = "created_at", nullable = false)
     private LocalDateTime createdAt;
@@ -286,6 +305,54 @@ public class CustomerEntity {
 
     public void setNotes(String notes) {
         this.notes = notes;
+    }
+
+    public BigDecimal getCreditLimit() {
+        return creditLimit;
+    }
+
+    public void setCreditLimit(BigDecimal creditLimit) {
+        this.creditLimit = creditLimit;
+    }
+
+    public BigDecimal getCreditBalance() {
+        return creditBalance;
+    }
+
+    public void setCreditBalance(BigDecimal creditBalance) {
+        this.creditBalance = creditBalance;
+    }
+
+    public String getCreditStatus() {
+        return creditStatus;
+    }
+
+    public void setCreditStatus(String creditStatus) {
+        this.creditStatus = creditStatus;
+    }
+
+    public int getPaymentTermsDays() {
+        return paymentTermsDays;
+    }
+
+    public void setPaymentTermsDays(int paymentTermsDays) {
+        this.paymentTermsDays = paymentTermsDays;
+    }
+
+    public UUID getCreditApprovedBy() {
+        return creditApprovedBy;
+    }
+
+    public void setCreditApprovedBy(UUID creditApprovedBy) {
+        this.creditApprovedBy = creditApprovedBy;
+    }
+
+    public LocalDateTime getCreditApprovedAt() {
+        return creditApprovedAt;
+    }
+
+    public void setCreditApprovedAt(LocalDateTime creditApprovedAt) {
+        this.creditApprovedAt = creditApprovedAt;
     }
 
     public LocalDateTime getCreatedAt() {
