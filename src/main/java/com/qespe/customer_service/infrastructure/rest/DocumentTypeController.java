@@ -29,8 +29,11 @@ public class DocumentTypeController {
         this.mapper = mapper;
     }
 
+    // No dedicated module exists; document types are catalog reference data
+    // tied to customer management. Reads = anyone who can read customers.
+    // Writes = admin (mapped to admin.system.modules:update).
     @GetMapping
-    //@RequirePermission("customer:document-type:view")
+    @RequirePermission("admin.customer.customer:read")
     public List<DocumentTypeResponse> list(
             @RequestParam(required = false) String countryCode,
             @RequestParam(required = false) EntityType entityType,
@@ -43,19 +46,19 @@ public class DocumentTypeController {
     }
 
     @GetMapping("/{code}")
-    //@RequirePermission("customer:document-type:view")
+    @RequirePermission("admin.customer.customer:read")
     public DocumentTypeResponse getByCode(@PathVariable String code) {
         return mapper.toResponse(documentTypeUseCase.getByCode(code));
     }
 
     @PostMapping
-    //@RequirePermission("customer:document-type:create")
+    @RequirePermission("admin.system.modules:update")
     public DocumentTypeResponse create(@Valid @RequestBody DocumentTypeRequest request) {
         return mapper.toResponse(documentTypeUseCase.create(mapper.toDomain(request)));
     }
 
     @PutMapping("/{code}")
-    //@RequirePermission("customer:document-type:update")
+    @RequirePermission("admin.system.modules:update")
     public DocumentTypeResponse update(
             @PathVariable String code,
             @Valid @RequestBody DocumentTypeRequest request

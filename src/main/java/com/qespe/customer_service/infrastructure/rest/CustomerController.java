@@ -10,6 +10,7 @@ import com.qespe.customer_service.core.customer.dto.CustomerResponse;
 import com.qespe.customer_service.core.customer.port.in.CustomerUseCase;
 import com.qespe.customer_service.core.security.annotation.RequirePermission;
 import com.qespe.customer_service.infrastructure.mapper.CustomerRestMapper;
+import com.qespe.customer_service.infrastructure.security.util.SecurityUtils;
 import com.qespe.customer_service.shared.dto.PageResponse;
 import jakarta.validation.Valid;
 import java.util.List;
@@ -32,14 +33,24 @@ import org.springframework.web.bind.annotation.RestController;
 public class CustomerController {
     private final CustomerUseCase customerUseCase;
     private final CustomerRestMapper mapper;
+    private final SecurityUtils security;
 
-    public CustomerController(CustomerUseCase customerUseCase, CustomerRestMapper mapper) {
+    public CustomerController(CustomerUseCase customerUseCase, CustomerRestMapper mapper, SecurityUtils security) {
         this.customerUseCase = customerUseCase;
         this.mapper = mapper;
+        this.security = security;
+    }
+
+    /**
+     * Multi-tenant guard: regular users can only operate on their own company.
+     * Superadmins may pass any companyId (e.g. for support / debugging).
+     */
+    private UUID enforceCompany(UUID requested) {
+        return security.isSuperadmin() ? requested : security.getCurrentCompanyId();
     }
 
     @GetMapping
-    //@RequirePermission("customer:view")
+    @RequirePermission("admin.customer.customer:read")
     public PageResponse<CustomerListItemResponse> list(
             @RequestParam UUID companyId,
             @RequestParam(required = false) CustomerStatus status,
@@ -49,13 +60,13 @@ public class CustomerController {
             @PageableDefault(size = 20) Pageable pageable
     ) {
         Page<CustomerListItemResponse> page = customerUseCase
-                .list(companyId, status, customerType, documentType, isGeneric, pageable)
+                .list(enforceCompany(companyId), status, customerType, documentType, isGeneric, pageable)
                 .map(mapper::toListItem);
         return PageResponse.from(page);
     }
 
     @GetMapping("/search")
-    //@RequirePermission("customer:view")
+    @RequirePermission("admin.customer.customer:read")
     public PageResponse<CustomerListItemResponse> search(
             @RequestParam UUID companyId,
             @RequestParam String q,
@@ -66,52 +77,85 @@ public class CustomerController {
             @PageableDefault(size = 20) Pageable pageable
     ) {
         Page<CustomerListItemResponse> page = customerUseCase
-                .search(companyId, q, status, customerType, documentType, isGeneric, pageable)
+                .search(enforceCompany(companyId), q, status, customerType, documentType, isGeneric, pageable)
                 .map(mapper::toListItem);
         return PageResponse.from(page);
     }
 
     @GetMapping("/quick-search")
-    //@RequirePermission("customer:view")
+    @RequirePermission("admin.customer.customer:read")
     public List<CustomerQuickSearchResponse> quickSearch(
             @RequestParam UUID companyId,
             @RequestParam String q
     ) {
-        return customerUseCase.quickSearch(companyId, q)
+        return customerUseCase.quickSearch(enforceCompany(companyId), q)
                 .stream()
                 .map(mapper::toQuickSearch)
                 .toList();
     }
 
     @GetMapping("/generic")
-    //@RequirePermission("customer:view")
+    @RequirePermission("admin.customer.customer:read")
     public CustomerResponse getGeneric(@RequestParam UUID companyId) {
-        return mapper.toResponse(customerUseCase.getGenericByCompanyId(companyId));
+        return mapper.toResponse(customerUseCase.getGenericByCompanyId(enforceCompany(companyId)));
     }
 
     @GetMapping("/{id}")
-    //@RequirePermission("customer:view")
+    @RequirePermission("admin.customer.customer:read")
     public CustomerResponse getById(@PathVariable UUID id) {
-        return mapper.toResponse(customerUseCase.getById(id));
+        Customer c = customerUseCase.getById(id);
+        // Multi-tenant guard: prevent cross-tenant lookup by raw UUID.
+        if (!security.isSuperadmin() && !c.companyId().equals(security.getCurrentCompanyId())) {
+            throw new java.util.NoSuchElementException("Cliente no encontrado.");
+        }
+        return mapper.toResponse(c);
     }
 
     @PostMapping
-    //@RequirePermission("customer:create")
+    @RequirePermission("admin.customer.customer:create")
     public CustomerResponse create(@Valid @RequestBody CustomerRequest request) {
-        Customer created = customerUseCase.create(mapper.toDomain(request));
+        Customer domain = mapper.toDomain(request);
+        // Multi-tenant guard: ignore client-supplied companyId for non-superadmins.
+        Customer scoped = withCompany(domain, enforceCompany(domain.companyId()));
+        Customer created = customerUseCase.create(scoped);
         return mapper.toResponse(created);
     }
 
     @PutMapping("/{id}")
-    //@RequirePermission("customer:update")
+    @RequirePermission("admin.customer.customer:update")
     public CustomerResponse update(@PathVariable UUID id, @Valid @RequestBody CustomerRequest request) {
-        Customer updated = customerUseCase.update(id, mapper.toDomain(request));
+        // Verify the target row belongs to the caller's tenant before update.
+        Customer existing = customerUseCase.getById(id);
+        if (!security.isSuperadmin() && !existing.companyId().equals(security.getCurrentCompanyId())) {
+            throw new java.util.NoSuchElementException("Cliente no encontrado.");
+        }
+        Customer domain = mapper.toDomain(request);
+        Customer scoped = withCompany(domain, enforceCompany(domain.companyId()));
+        Customer updated = customerUseCase.update(id, scoped);
         return mapper.toResponse(updated);
     }
 
     @DeleteMapping("/{id}")
-    //@RequirePermission("customer:delete")
+    @RequirePermission("admin.customer.customer:delete")
     public void delete(@PathVariable UUID id, @RequestParam(required = false) UUID deletedBy) {
+        // Same cross-tenant defense as update.
+        Customer existing = customerUseCase.getById(id);
+        if (!security.isSuperadmin() && !existing.companyId().equals(security.getCurrentCompanyId())) {
+            throw new java.util.NoSuchElementException("Cliente no encontrado.");
+        }
         customerUseCase.softDelete(id, deletedBy);
+    }
+
+    /** Returns a copy of the Customer record with companyId overridden. */
+    private static Customer withCompany(Customer c, UUID companyId) {
+        return new Customer(
+                c.id(), companyId, c.customerCode(), c.customerType(), c.documentType(),
+                c.documentNumber(), c.legalName(), c.tradeName(), c.email(), c.phone(),
+                c.mobile(), c.countryCode(), c.state(), c.city(), c.district(),
+                c.addressLine1(), c.addressLine2(), c.postalCode(), c.taxResponsibility(), c.status(),
+                c.isGeneric(), c.isTaxpayer(), c.notes(), c.creditLimit(), c.creditBalance(),
+                c.creditStatus(), c.paymentTermsDays(), c.creditApprovedBy(), c.creditApprovedAt(),
+                c.createdAt(), c.updatedAt(), c.deletedAt(), c.createdBy(), c.updatedBy(), c.deletedBy()
+        );
     }
 }

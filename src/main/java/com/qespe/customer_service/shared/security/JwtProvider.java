@@ -35,6 +35,11 @@ public class JwtProvider {
         return value != null ? UUID.fromString(value) : null;
     }
 
+    public boolean extractSuperadmin(String token) {
+        Boolean value = parseClaims(token).get("superadmin", Boolean.class);
+        return value != null && value;
+    }
+
     public String resolveToken(HttpServletRequest request) {
         String bearer = request.getHeader("Authorization");
         if (bearer != null && bearer.startsWith("Bearer ")) {
