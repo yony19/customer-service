@@ -47,3 +47,10 @@ logging:
 
 auth-service:
   base-url: ${AUTH_SERVICE_BASE_URL:http://localhost:8081}
+
+# Proveedor de consulta de documentos (RUC/DNI) para autocompletar clientes.
+# El token va aqui solo como default de DEV; en PROD definir APIPERU_TOKEN como
+# variable de entorno (secret) y rotar este valor.
+apiperu:
+  base-url: ${APIPERU_BASE_URL:https://apiperu.dev/api}
+  token: ${APIPERU_TOKEN:35a160325fd6e14baa64d8e600c090e6b071d1cda01bc1bf25e5550e629d0501}

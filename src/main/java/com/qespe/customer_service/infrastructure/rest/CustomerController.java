@@ -7,8 +7,10 @@ import com.qespe.customer_service.core.customer.dto.CustomerListItemResponse;
 import com.qespe.customer_service.core.customer.dto.CustomerQuickSearchResponse;
 import com.qespe.customer_service.core.customer.dto.CustomerRequest;
 import com.qespe.customer_service.core.customer.dto.CustomerResponse;
+import com.qespe.customer_service.core.customer.dto.DocumentLookupResponse;
 import com.qespe.customer_service.core.customer.port.in.CustomerUseCase;
 import com.qespe.customer_service.core.security.annotation.RequirePermission;
+import com.qespe.customer_service.infrastructure.external.ApiPeruClient;
 import com.qespe.customer_service.infrastructure.mapper.CustomerRestMapper;
 import com.qespe.customer_service.infrastructure.security.util.SecurityUtils;
 import com.qespe.customer_service.shared.dto.PageResponse;
@@ -34,11 +36,34 @@ public class CustomerController {
     private final CustomerUseCase customerUseCase;
     private final CustomerRestMapper mapper;
     private final SecurityUtils security;
+    private final ApiPeruClient apiPeru;
 
-    public CustomerController(CustomerUseCase customerUseCase, CustomerRestMapper mapper, SecurityUtils security) {
+    public CustomerController(CustomerUseCase customerUseCase, CustomerRestMapper mapper,
+                             SecurityUtils security, ApiPeruClient apiPeru) {
         this.customerUseCase = customerUseCase;
         this.mapper = mapper;
         this.security = security;
+        this.apiPeru = apiPeru;
+    }
+
+    /**
+     * Consulta un documento (RUC/DNI) contra el proveedor externo para
+     * autocompletar el alta de cliente. El frontend solo ingresa el numero.
+     */
+    @GetMapping("/lookup")
+    @RequirePermission("admin.customer.customer:create")
+    public DocumentLookupResponse lookup(
+            @RequestParam String documentType,
+            @RequestParam String number
+    ) {
+        String dt = documentType == null ? "" : documentType.trim().toUpperCase();
+        String num = number == null ? "" : number.trim();
+        return switch (dt) {
+            case "RUC" -> apiPeru.lookupRuc(num);
+            case "DNI" -> apiPeru.lookupDni(num);
+            default -> throw new IllegalArgumentException(
+                    "Tipo de documento no soportado para busqueda: " + documentType);
+        };
     }
 
     /**
