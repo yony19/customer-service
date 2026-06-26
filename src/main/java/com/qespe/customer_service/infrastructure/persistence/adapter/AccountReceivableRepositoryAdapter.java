@@ -41,6 +41,11 @@ public class AccountReceivableRepositoryAdapter implements AccountReceivableRepo
     }
 
     @Override
+    public boolean existsBySaleTicketId(UUID saleTicketId) {
+        return jpaRepository.existsBySaleTicketIdAndDeletedAtIsNull(saleTicketId);
+    }
+
+    @Override
     public Page<AccountReceivable> findByFilters(UUID companyId, UUID customerId, ReceivableStatus status, Boolean overdue, Pageable pageable) {
         Specification<AccountReceivableEntity> spec = (root, query, cb) -> {
             var predicates = cb.conjunction();

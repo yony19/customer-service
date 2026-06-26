@@ -105,6 +105,9 @@ public class CustomerEntity {
     @Column(name = "credit_approved_at")
     private LocalDateTime creditApprovedAt;
 
+    @Column(name = "default_price_list_id")
+    private UUID defaultPriceListId;
+
     @Column(name = "created_at", nullable = false)
     private LocalDateTime createdAt;
 
@@ -353,6 +356,14 @@ public class CustomerEntity {
 
     public void setCreditApprovedAt(LocalDateTime creditApprovedAt) {
         this.creditApprovedAt = creditApprovedAt;
+    }
+
+    public UUID getDefaultPriceListId() {
+        return defaultPriceListId;
+    }
+
+    public void setDefaultPriceListId(UUID defaultPriceListId) {
+        this.defaultPriceListId = defaultPriceListId;
     }
 
     public LocalDateTime getCreatedAt() {

@@ -16,6 +16,8 @@ public interface AccountReceivableRepositoryPort {
 
     Optional<AccountReceivable> findById(UUID id);
 
+    boolean existsBySaleTicketId(UUID saleTicketId);
+
     Page<AccountReceivable> findByFilters(UUID companyId, UUID customerId, ReceivableStatus status, Boolean overdue, Pageable pageable);
 
     List<AccountReceivable> findOpenByCustomerId(UUID customerId);

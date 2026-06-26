@@ -72,6 +72,11 @@ public class AccountReceivableService implements AccountReceivableUseCase {
 
         Customer customer = findCustomerOrThrow(request.customerId());
 
+        // Idempotency guard: avoid creating a duplicate active receivable for the same sale ticket
+        if (request.saleTicketId() != null && receivableRepo.existsBySaleTicketId(request.saleTicketId())) {
+            throw new BusinessException("An account receivable already exists for sale ticket: " + request.saleTicketId());
+        }
+
         AccountReceivable receivable = new AccountReceivable(
                 UUID.randomUUID(),
                 request.companyId(),

@@ -15,6 +15,8 @@ import org.springframework.data.repository.query.Param;
 
 public interface AccountReceivableJpaRepository extends JpaRepository<AccountReceivableEntity, UUID>, JpaSpecificationExecutor<AccountReceivableEntity> {
 
+    boolean existsBySaleTicketIdAndDeletedAtIsNull(UUID saleTicketId);
+
     List<AccountReceivableEntity> findByCustomerIdAndStatusInAndDeletedAtIsNull(UUID customerId, List<ReceivableStatus> statuses);
 
     List<AccountReceivableEntity> findByCompanyIdAndStatusInAndDeletedAtIsNull(UUID companyId, List<ReceivableStatus> statuses);
