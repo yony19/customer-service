@@ -9,15 +9,18 @@ import com.qespe.customer_service.core.credit.dto.CreateReceivableRequest;
 import com.qespe.customer_service.core.credit.dto.CustomerCreditSummary;
 import com.qespe.customer_service.core.credit.dto.CustomerStatementResponse;
 import com.qespe.customer_service.core.credit.dto.PaymentResponse;
+import com.qespe.customer_service.core.credit.dto.ReceivablePaymentRow;
 import com.qespe.customer_service.core.credit.dto.ReceivableResponse;
 import com.qespe.customer_service.core.credit.dto.RecordPaymentRequest;
 import com.qespe.customer_service.core.credit.port.in.AccountReceivableUseCase;
 import com.qespe.customer_service.infrastructure.mapper.AccountReceivableRestMapper;
+import com.qespe.customer_service.infrastructure.persistence.adapter.ReceivablePaymentFeedAdapter;
 import com.qespe.customer_service.infrastructure.security.util.SecurityUtils;
 import com.qespe.customer_service.shared.dto.PageResponse;
 import jakarta.validation.Valid;
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.UUID;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -41,15 +44,49 @@ public class AccountReceivableController {
     private final AccountReceivableUseCase useCase;
     private final AccountReceivableRestMapper mapper;
     private final SecurityUtils securityUtils;
+    private final ReceivablePaymentFeedAdapter paymentFeed;
+
+    /** Tope de seguridad del feed de abonos. Ver `listPayments`. */
+    private static final int LIMITE_ABONOS = 500;
 
     public AccountReceivableController(
             AccountReceivableUseCase useCase,
             AccountReceivableRestMapper mapper,
-            SecurityUtils securityUtils
+            SecurityUtils securityUtils,
+            ReceivablePaymentFeedAdapter paymentFeed
     ) {
         this.useCase = useCase;
         this.mapper = mapper;
         this.securityUtils = securityUtils;
+        this.paymentFeed = paymentFeed;
+    }
+
+    public record ReceivablePaymentsResponse(
+            List<ReceivablePaymentRow> content,
+            int count,
+            /** True si el rango tenia mas abonos que el tope. Se DICE, no se calla. */
+            boolean truncated) {}
+
+    /**
+     * Los abonos de un RANGO, de todos los clientes.
+     *
+     * El estado de cuenta (`/{customerId}/statement`) responde "cuanto me debe
+     * este"; esto responde "que entro hoy". Sin ello, el indice del mostrador
+     * ensena las ventas del dia y se calla un dinero que si entro a la caja.
+     */
+    @GetMapping("/receivables/payments")
+    public ReceivablePaymentsResponse listPayments(
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to
+    ) {
+        UUID companyId = securityUtils.getCurrentCompanyId();
+        List<ReceivablePaymentRow> filas =
+                paymentFeed.search(companyId, from, to, LIMITE_ABONOS + 1);
+
+        boolean truncated = filas.size() > LIMITE_ABONOS;
+        if (truncated) filas = filas.subList(0, LIMITE_ABONOS);
+
+        return new ReceivablePaymentsResponse(filas, filas.size(), truncated);
     }
 
     @PostMapping("/receivables")
